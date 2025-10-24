@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>PixelPup — 내 픽셀 강아지</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(#aee1ff, #ffffff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    #game {
+      width: 400px;
+      height: 400px;
+      position: relative;
+      border: 3px solid #ccc;
+      border-radius: 15px;
+      background: linear-gradient(#bfefff 70%, #a5e59b 70%);
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    svg {
+      position: absolute;
+      bottom: 20px;
+      left: 160px;
+      width: 64px;
+      height: 64px;
+      image-rendering: pixelated;
+      transition: transform 0.2s;
+    }
+    #ui {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      color: #333;
+      font-weight: 600;
+    }
+    button {
+      position: absolute;
+      bottom: 10px;
+      padding: 8px 12px;
+      font-weight: 600;
+      border: 2px solid #6ca5ff;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #fff;
+      color: #333;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #dce8ff;
+    }
+    #feed { left: 10px; }
+    #play { left: 100px; }
+    #walk { right: 100px; }
+    #sleep { right: 10px; }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="ui">
+      <span>🍖 배고픔: <span id="hunger">50</span></span>
+      <span>⚡ 에너지: <span id="energy">70</span></span>
+      <span>😊 행복: <span id="happy">60</span></span>
+    </div>
+
+    <!-- 🐶 픽셀 강아지 (SVG 직접 포함) -->
+    <svg id="dog" viewBox="0 0 32 32">
+      <rect x="6" y="14" width="18" height="10" fill="#7f5b3b"/>
+      <rect x="7" y="18" width="8" height="5" fill="#caa98a"/>
+      <rect x="20" y="10" width="8" height="8" fill="#9b7650"/>
+      <rect x="26" y="8" width="2" height="3" fill="#5b3c25"/>
+      <rect x="26" y="13" width="1.5" height="1.5" fill="#111"/>
+      <rect x="28" y="14" width="1.5" height="1.5" fill="#1b1b1b"/>
+      <rect x="4" y="16" width="3" height="2" fill="#7f5b3b"/>
+      <rect x="8" y="24" width="3" height="5" fill="#7f5b3b"/>
+      <rect x="18" y="24" width="3" height="5" fill="#7f5b3b"/>
+      <rect x="20" y="17" width="8" height="1.5" fill="#3b82f6"/>
+      <rect x="22.5" y="18.5" width="1.5" height="1.5" fill="#f59e0b"/>
+    </svg>
+
+    <button id="feed">먹이 주기</button>
+    <button id="play">놀아주기</button>
+    <button id="walk">산책하기</button>
+    <button id="sleep">재우기</button>
+  </div>
+
+  <script>
+    const dog = document.getElementById("dog");
+    const hungerEl = document.getElementById("hunger");
+    const energyEl = document.getElementById("energy");
+    const happyEl = document.getElementById("happy");
+
+    let hunger = 50, energy = 70, happy = 60;
+    let dogX = 160, direction = 1;
+    let isWalking = false;
+
+    // 🐾 실시간 움직임 루프
+    setInterval(() => {
+      if (isWalking) {
+        dogX += 2 * direction;
+        if (dogX <= 0 || dogX >= 330) direction *= -1;
+        dog.style.left = dogX + "px";
+        dog.style.transform = `scaleX(${direction})`;
+      } else if (Math.random() < 0.02) {
+        startRandomWalk();
+      }
+
+      hunger += 0.15;
+      energy -= 0.1;
+      if (hunger > 80) happy -= 0.2;
+      if (energy < 30) happy -= 0.1;
+      updateStats();
+    }, 100);
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function updateStats() {
+      hunger = clamp(hunger, 0, 100);
+      energy = clamp(energy, 0, 100);
+      happy = clamp(happy, 0, 100);
+      hungerEl.textContent = hunger.toFixed(0);
+      energyEl.textContent = energy.toFixed(0);
+      happyEl.textContent = happy.toFixed(0);
+    }
+
+    function startRandomWalk() {
+      isWalking = true;
+      setTimeout(() => { isWalking = false; }, 2500);
+    }
+
+    // 🍖 먹이 주기
+    document.getElementById("feed").onclick = () => {
+      hunger -= 20;
+      happy += 5;
+      dog.animate([
+        { transform: "scale(1)" },
+        { transform: "scale(1.1)" },
+        { transform: "scale(1)" }
+      ], { duration: 600 });
+    };
+
+    // 🎾 놀아주기
+    document.getElementById("play").onclick = () => {
+      happy += 10;
+      energy -= 10;
+      dog.animate([
+        { transform: "translateY(0)" },
+        { transform: "translateY(-15px)" },
+        { transform: "translateY(0)" }
+      ], { duration: 700, iterations: 2 });
+    };
+
+    // 🚶 산책하기
+    document.getElementById("walk").onclick = () => {
+      let step = 0;
+      isWalking = true;
+      const walkInterval = setInterval(() => {
+        dogX += 4 * direction;
+        if (dogX <= 0 || dogX >= 330) direction *= -1;
+        dog.style.left = dogX + "px";
+        dog.style.transform = `scaleX(${direction})`;
+        step++;
+        if (step > 40) {
+          clearInterval(walkInterval);
+          isWalking = false;
+        }
+      }, 100);
+      happy += 8;
+      energy -= 8;
+    };
+
+    // 💤 재우기
+    document.getElementById("sleep").onclick = () => {
+      dog.style.opacity = "0.6";
+      dog.animate([{ transform: "translateY(0)" }, { transform: "translateY(5px)" }, { transform: "translateY(0)" }],
+        { duration: 2000, iterations: 1 });
+      energy += 20;
+      hunger += 5;
+      setTimeout(() => dog.style.opacity = "1", 2000);
+    };
+  </script>
+</body>
+</html>
+
